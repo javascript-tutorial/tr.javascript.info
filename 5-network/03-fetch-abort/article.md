@@ -1,35 +1,35 @@
 
-# Fetch: Abort
+# Fetch: İptal Etme
 
-Aborting a `fetch` is a little bit tricky. Remember, `fetch` returns a promise. And JavaScript generally has no concept of "aborting" a promise. So how can we cancel a fetch?
+Bir `fetch` isteğini iptal etmek biraz zahmetlidir. Hatırlayın, `fetch` bir promise döndürür. JavaScript'te ise genel olarak bir promise'i "iptal etme" diye bir kavram yoktur. Peki bir fetch isteğini nasıl iptal edebiliriz?
 
-There's a special built-in object for such purposes: `AbortController`.
+Bu tür amaçlar için özel, yerleşik bir nesne vardır: `AbortController`.
 
-The usage is pretty simple:
+Kullanımı oldukça basittir:
 
-- Step 1: create a controller:
+- 1. adım: bir controller oluşturun:
 
     ```js
     let controller = new AbortController();
     ```
 
-    A controller is an extremely simple object. It has a single method `abort()`, and a single property `signal`. When `abort()` is called, the `abort` event triggers on `controller.signal`:
+    Controller son derece basit bir nesnedir. Tek bir `abort()` metodu ve tek bir `signal` özelliği vardır. `abort()` çağrıldığında `controller.signal` üzerinde `abort` olayı tetiklenir:
 
-    Like this:
+    Şöyle:
 
     ```js run
     let controller = new AbortController();
     let signal = controller.signal;
 
-    // triggers when controller.abort() is called
+    // controller.abort() çağrıldığında tetiklenir
     signal.addEventListener('abort', () => alert("abort!"));
 
     controller.abort(); // abort!
 
-    alert(signal.aborted); // true (after abort)
+    alert(signal.aborted); // true (iptalden sonra)
     ```
 
-- Step 2: pass the `signal` property to `fetch` option:
+- 2. adım: `signal` özelliğini `fetch` seçeneklerine verin:
 
     ```js
     let controller = new AbortController();
@@ -38,20 +38,20 @@ The usage is pretty simple:
     });
     ```
 
-    Now `fetch` listens to the signal.
+    Artık `fetch` bu sinyali dinler.
 
-- Step 3: to abort, call `controller.abort()`:
+- 3. adım: iptal etmek için `controller.abort()` metodunu çağırın:
 
     ```js
     controller.abort();
     ```
 
-    We're done: `fetch` gets the event from `signal` and aborts the request.
+    Bu kadar: `fetch`, olayı `signal` üzerinden alır ve isteği iptal eder.
 
-When a fetch is aborted, its promise rejects with an error named `AbortError`, so we should handle it:
+Bir fetch iptal edildiğinde, döndürdüğü promise `AbortError` adlı bir hatayla reddedilir (reject), bu yüzden bu hatayı ele almalıyız:
 
 ```js run async
-// abort in 1 second
+// 1 saniye sonra iptal et
 let controller = new AbortController();
 setTimeout(() => controller.abort(), 1000);
 
@@ -60,20 +60,20 @@ try {
     signal: controller.signal
   });
 } catch(err) {
-  if (err.name == 'AbortError') { // handle abort()
-    alert("Aborted!");
+  if (err.name == 'AbortError') { // abort() durumunu ele al
+    alert("İptal edildi!");
   } else {
     throw err;
   }
 }
 ```
 
-**`AbortController` is scalable, it allows to cancel multiple fetches at once.**
+**`AbortController` ölçeklenebilirdir, birden fazla fetch isteğini aynı anda iptal etmeye olanak tanır.**
 
-For instance, here we fetch many `urls` in parallel, and the controller aborts them all:
+Örneğin burada birçok `urls` adresini paralel olarak çekiyoruz ve controller hepsini birden iptal ediyor:
 
 ```js
-let urls = [...]; // a list of urls to fetch in parallel
+let urls = [...]; // paralel olarak çekilecek url listesi
 
 let controller = new AbortController();
 
@@ -83,11 +83,11 @@ let fetchJobs = urls.map(url => fetch(url, {
 
 let results = await Promise.all(fetchJobs);
 
-// from elsewhere:
-// controller.abort() stops all fetches
+// başka bir yerden:
+// controller.abort() tüm fetch isteklerini durdurur
 ```
 
-If we have our own jobs, different from `fetch`, we can use a single `AbortController` to stop those, together with fetches.
+`fetch` dışında kendi işlerimiz de varsa, bunları fetch istekleriyle birlikte durdurmak için tek bir `AbortController` kullanabiliriz.
 
 
 ```js
@@ -105,6 +105,6 @@ let fetchJobs = urls.map(url => fetch(url, {
 
 let results = await Promise.all([...fetchJobs, ourJob]);
 
-// from elsewhere:
-// controller.abort() stops all fetches and ourJob
+// başka bir yerden:
+// controller.abort() tüm fetch isteklerini ve ourJob'ı durdurur
 ```
